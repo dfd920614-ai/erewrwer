@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>📧 HML Temp Mail Services</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        let email = "{{ email }}";
+
+        function copyToClipboard() {
+            navigator.clipboard.writeText(email).then(() => {
+                const status = document.getElementById("status");
+                status.textContent = "📋 Email copied!";
+                status.classList.add("copied");
+                setTimeout(() => status.classList.remove("copied"), 2000);
+            });
+        }
+
+        function loadInbox() {
+            fetch("/inbox")
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById("inbox");
+                    tbody.innerHTML = "";
+                    let status = "📭 Inbox is empty";
+
+                    if (data.messages && data.messages.length) {
+                        data.messages.forEach(msg => {
+                            const row = document.createElement("tr");
+                            row.innerHTML = `
+                                <td>${msg.id}</td>
+                                <td>${msg.from}</td>
+                                <td class="clickable" onclick="showMessage('${msg.subject}', '${msg.from}', '${msg.time}')">${msg.subject}</td>
+                                <td>${msg.time}</td>
+                            `;
+                            tbody.appendChild(row);
+                        });
+                        status = "✅ Inbox updated";
+                    }
+
+                    document.getElementById("status").textContent = status;
+                });
+        }
+
+        function showMessage(subject, from, time) {
+            alert(`From: ${from}\nTime: ${time}\n\nSubject:\n${subject}`);
+        }
+
+        setInterval(loadInbox, 5000); // auto-refresh every 5s
+        window.onload = loadInbox;
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📧 HML Temp Mail Services</h1>
+            <p>Generate a one-time temporary email and view messages instantly.</p>
+        </div>
+
+        <div class="email-box">
+            <div class="email-display">
+                <span id="email">{{ email }}</span>
+                <div class="buttons">
+                    <button onclick="copyToClipboard()">📋 Copy</button>
+                    <button id="new-email-btn">📧 New Email</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="inbox-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>From</th>
+                        <th>Subject</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="inbox"></tbody>
+            </table>
+        </div>
+
+        <p id="status">⏳ Watching inbox...</p>
+    </div>
+
+    <script>
+        document.getElementById("new-email-btn").addEventListener("click", function() {
+            fetch("/generate_new_email", { method: "POST" })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById("email").textContent = data.email;
+                email = data.email;
+                document.getElementById("status").textContent = "🆕 New email generated!";
+                document.getElementById("inbox").innerHTML = "";
+            })
+            .catch(err => {
+                alert("Failed to generate new email.");
+                console.error(err);
+            });
+        });
+    </script>
+</body>
+</html>
